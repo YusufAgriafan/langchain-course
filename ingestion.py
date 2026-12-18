@@ -5,11 +5,11 @@ from typing import Any, Dict, List
 
 import certifi
 from dotenv import load_dotenv
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_openai import OpenAIEmbeddings
-from langchain_pinecone import PineconeVectorStore
+from langchain_ollama import OllamaEmbeddings
+# from langchain_pinecone import PineconeVectorStore
 from langchain_tavily import TavilyCrawl, TavilyExtract, TavilyMap
 
 from logger import (Colors, log_error, log_header, log_info, log_success,
@@ -23,16 +23,16 @@ os.environ["SSL_CERT_FILE"] = certifi.where()
 os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
 
-embeddings = OpenAIEmbeddings(
-    model="text-embedding-3-small",
-    show_progress_bar=False,
-    chunk_size=50,
-    retry_min_seconds=10,
+embeddings = OllamaEmbeddings(
+    model="qwen3-embedding:0.6b",
+    # show_progress_bar=False,
+    # chunk_size=50,
+    # retry_min_seconds=10,
 )
 chroma = Chroma(persist_directory="chroma_db", embedding_function=embeddings)
-vectorstore = PineconeVectorStore(
-    index_name="langchain-docs-2025", embedding=embeddings
-)
+# vectorstore = PineconeVectorStore(
+#     index_name="langchain-docs-2025", embedding=embeddings
+# )
 tavily_crawl = TavilyCrawl()
 
 
@@ -56,7 +56,7 @@ async def index_documents_async(documents: List[Document], batch_size: int = 50)
     # Process all batches concurrently
     async def add_batch(batch: List[Document], batch_num: int):
         try:
-            await vectorstore.aadd_documents(batch)
+            await chroma.aadd_documents(batch)
             log_success(
                 f"VectorStore Indexing: Successfully added batch {batch_num}/{len(batches)} ({len(batch)} documents)"
             )
